@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learning Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     CONFIGURE THESE TWO THINGS BEFORE YOU DEPLOY — see below too
+     ============================================================ */
+  :root {
+    --canvas: #454F3D;
+    --canvas-dark: #363E30;
+    --paper: #EFE7D3;
+    --paper-line: #D9CEA9;
+    --ink: #262E28;
+    --ink-soft: #5C6357;
+    --stamp: #AD5A24;
+    --brass: #B48A2E;
+    --cream: #F6F1E4;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; min-height: 100vh;
+    background: #2A2E24;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    font-family: 'Source Serif 4', Georgia, serif;
+  }
+  #lj-root {
+    color: var(--ink);
+    display: flex;
+    min-height: 640px;
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.4);
+  }
+  .lj-mono { font-family: 'IBM Plex Mono', monospace; }
+  .lj-sidebar {
+    width: 168px; flex-shrink: 0;
+    background: linear-gradient(180deg, var(--canvas) 0%, var(--canvas-dark) 100%);
+    padding: 28px 0; display: flex; flex-direction: column; gap: 4px;
+  }
+  .lj-brand {
+    color: var(--cream); font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+    letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.65;
+    padding: 0 20px 20px 20px; border-bottom: 1px solid rgba(246,241,228,0.15); margin-bottom: 10px;
+  }
+  .lj-tab {
+    position: relative; text-align: left; background: none; border: none;
+    color: rgba(246,241,228,0.72); font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+    letter-spacing: 0.04em; padding: 12px 20px 12px 22px; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .lj-tab:hover { color: var(--cream); background: rgba(246,241,228,0.06); }
+  .lj-tab.active { background: var(--paper); border-radius: 8px 0 0 8px; margin-right: -1px; color: var(--canvas-dark); font-weight: 600; }
+  .lj-tab-num { opacity: 0.6; margin-right: 8px; }
+  .lj-sidebar-foot { margin-top: auto; padding: 16px 20px 4px 20px; color: rgba(246,241,228,0.5); font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 1.6; }
+  .lj-sync-btn { background: none; border: 1px solid rgba(246,241,228,0.3); color: rgba(246,241,228,0.8); font-family: 'IBM Plex Mono', monospace; font-size: 10px; padding: 6px 10px; border-radius: 5px; cursor: pointer; margin: 4px 20px 10px 20px; text-align: center; }
+  .lj-sync-btn:hover { background: rgba(246,241,228,0.08); }
+
+  .lj-main {
+    flex: 1; background: var(--paper);
+    background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, var(--paper-line) 35px, var(--paper-line) 36px);
+    padding: 30px 36px 36px 36px; position: relative; min-height: 640px; overflow-y: auto;
+  }
+  .lj-topline { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; flex-wrap: wrap; gap: 14px; }
+  .lj-heading { font-size: 22px; font-weight: 700; margin: 0 0 2px 0; }
+  .lj-subheading { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft); letter-spacing: 0.03em; }
+  .lj-stamp { width: 78px; height: 78px; border-radius: 50%; border: 2.5px dashed var(--stamp); color: var(--stamp); display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-8deg); flex-shrink: 0; font-family: 'IBM Plex Mono', monospace; }
+  .lj-stamp-num { font-size: 24px; font-weight: 700; line-height: 1; }
+  .lj-stamp-label { font-size: 7.5px; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px; }
+
+  .lj-field { margin-bottom: 18px; }
+  .lj-label { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); margin-bottom: 7px; }
+  .lj-hint { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--ink-soft); opacity: 0.75; margin-top: 5px; }
+  textarea.lj-input, input.lj-input, select.lj-input {
+    width: 100%; background: rgba(255,255,255,0.35); border: 1px solid var(--paper-line); border-radius: 6px;
+    padding: 10px 12px; font-family: 'Source Serif 4', Georgia, serif; font-size: 14.5px; color: var(--ink); resize: vertical; outline: none;
+  }
+  textarea.lj-input:focus, input.lj-input:focus, select.lj-input:focus { border-color: var(--stamp); box-shadow: 0 0 0 3px rgba(173,90,36,0.14); }
+  select.lj-input { font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+  .lj-row { display: flex; gap: 14px; }
+  .lj-row > * { flex: 1; }
+  .lj-confidence { display: flex; gap: 8px; }
+  .lj-chip-btn { flex: 1; padding: 9px 8px; border-radius: 6px; border: 1px solid var(--paper-line); background: rgba(255,255,255,0.3); font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft); cursor: pointer; transition: all 0.12s; }
+  .lj-chip-btn.selected { background: var(--stamp); border-color: var(--stamp); color: var(--cream); font-weight: 600; }
+  .lj-tagwrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .lj-tag { background: rgba(180,138,46,0.18); color: var(--brass); border: 1px solid rgba(180,138,46,0.4); padding: 3px 10px; border-radius: 100px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .lj-tag button { background: none; border: none; color: var(--brass); cursor: pointer; font-size: 12px; line-height: 1; padding: 0; }
+  .lj-save-row { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
+  .lj-save-btn { background: var(--stamp); color: var(--cream); border: none; padding: 11px 22px; border-radius: 7px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 600; letter-spacing: 0.03em; cursor: pointer; }
+  .lj-save-btn:hover { background: #9A4E1E; }
+  .lj-save-btn:disabled { opacity: 0.5; cursor: default; }
+  .lj-save-msg { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft); opacity: 0; transition: opacity 0.3s; }
+  .lj-save-msg.show { opacity: 1; }
+
+  .lj-person-switch { display: flex; gap: 6px; margin-bottom: 20px; }
+  .lj-person-btn { padding: 8px 16px; border-radius: 100px; border: 1px solid var(--paper-line); background: rgba(255,255,255,0.3); font-family: 'IBM Plex Mono', monospace; font-size: 12px; cursor: pointer; color: var(--ink-soft); }
+  .lj-person-btn.selected { background: var(--ink); border-color: var(--ink); color: var(--cream); font-weight: 600; }
+
+  .lj-card { background: var(--cream); border: 1px solid var(--paper-line); border-radius: 8px; padding: 16px 18px; margin-bottom: 14px; }
+  .lj-card-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+  .lj-card-date { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: var(--stamp); }
+  .lj-card-person { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--cream); background: var(--ink); padding: 2px 8px; border-radius: 100px; }
+  .lj-card-source { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--ink-soft); text-transform: uppercase; }
+  .lj-card-text { font-size: 14.5px; line-height: 1.5; margin: 6px 0; }
+  .lj-card-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; color: var(--ink-soft); letter-spacing: 0.06em; margin-top: 10px; }
+  .lj-card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .lj-card-conf { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; padding: 2px 8px; border-radius: 100px; background: rgba(180,138,46,0.15); color: var(--brass); }
+  .lj-filterbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .lj-filter-chip { font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 5px 12px; border-radius: 100px; border: 1px solid var(--paper-line); background: rgba(255,255,255,0.3); cursor: pointer; color: var(--ink-soft); }
+  .lj-filter-chip.active { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+  .lj-empty { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--ink-soft); text-align: center; padding: 60px 20px; line-height: 1.7; }
+  .lj-stats-grid { display: flex; gap: 14px; margin-bottom: 26px; flex-wrap: wrap; }
+  .lj-stat { flex: 1; min-width: 110px; background: var(--cream); border: 1px solid var(--paper-line); border-radius: 8px; padding: 16px; text-align: center; }
+  .lj-stat-num { font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 700; color: var(--stamp); }
+  .lj-stat-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; color: var(--ink-soft); letter-spacing: 0.06em; margin-top: 4px; }
+  .lj-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+  .lj-bar-label { font-family: 'IBM Plex Mono', monospace; font-size: 12px; width: 120px; flex-shrink: 0; color: var(--ink); text-align: right; }
+  .lj-bar-track { flex: 1; background: rgba(180,138,46,0.12); border-radius: 100px; height: 16px; overflow: hidden; }
+  .lj-bar-fill { background: var(--brass); height: 100%; border-radius: 100px; }
+  .lj-bar-count { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); width: 20px; }
+  .lj-setup-box { max-width: 520px; margin: 40px auto; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.7; color: var(--ink); text-align: left; }
+  .lj-setup-box code { background: rgba(0,0,0,0.06); padding: 1px 5px; border-radius: 3px; }
+  @media (max-width: 640px) {
+    #lj-root { flex-direction: column; }
+    .lj-sidebar { width: 100%; flex-direction: row; padding: 14px 10px; overflow-x: auto; }
+    .lj-brand, .lj-sidebar-foot, .lj-sync-btn { display: none; }
+    .lj-tab.active { border-radius: 8px 8px 0 0; margin-right: 0; }
+    .lj-row, .lj-stats-grid { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div id="lj-root"></div>
+
+<script>
+/* ================================================================
+   CONFIGURE THESE BEFORE DEPLOYING — see SETUP.md for full steps
+   ================================================================ */
+const PEOPLE = ["Khari", "babygurl"];          // <-- replace with real names
+const API_URL = "https://script.google.com/macros/s/AKfycbyap-Ah1L9G2Q-1oigEittUgxMJQsdsiIT2tqLFyrdCS-wu6jE-kpypcxWVmWDMm4ZX/exec"; // <-- paste your Web app URL
+
+(function() {
+  const SOURCES = ["Course", "Meeting", "Reading", "Mistake / feedback", "Conversation", "Project work", "Other"];
+  const CONFIDENCE = [
+    { key: "fuzzy", label: "Still fuzzy" },
+    { key: "clearer", label: "Getting clearer" },
+    { key: "solid", label: "Solid grasp" }
+  ];
+
+  let entries = [];
+  let activeTab = "entry";
+  let currentPerson = localStorage.getItem('lj-current-person') || PEOPLE[0];
+  let draft = { keyLearning: "", source: SOURCES[0], application: "", confidence: "", tags: [] };
+  let tagInput = "";
+  let historyFilter = { person: null, tag: null };
+  let saveMsg = "";
+  let loaded = false;
+  let loadError = "";
+  let syncing = false;
+
+  const root = document.getElementById('lj-root');
+  const configured = API_URL && API_URL.indexOf("PASTE_YOUR") === -1;
+
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,'0') + "-" + String(d.getDate()).padStart(2,'0');
+  }
+  function fmtDate(iso) {
+    const d = new Date(iso + "T00:00:00");
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function dayDiff(a, b) { return Math.round((new Date(a) - new Date(b)) / 86400000); }
+
+  function myEntries() { return entries.filter(e => e.person === currentPerson); }
+
+  function computeStreak(person) {
+    const list = entries.filter(e => e.person === person);
+    if (list.length === 0) return 0;
+    const dates = new Set(list.map(e => e.date));
+    let streak = 0;
+    let cursor = new Date(todayStr() + "T00:00:00");
+    if (!dates.has(todayStr())) cursor.setDate(cursor.getDate() - 1);
+    while (true) {
+      const iso = cursor.getFullYear() + "-" + String(cursor.getMonth()+1).padStart(2,'0') + "-" + String(cursor.getDate()).padStart(2,'0');
+      if (dates.has(iso)) { streak++; cursor.setDate(cursor.getDate() - 1); } else break;
+    }
+    return streak;
+  }
+
+  function longestStreak(person) {
+    const list = entries.filter(e => e.person === person);
+    if (list.length === 0) return 0;
+    const dates = [...new Set(list.map(e => e.date))].sort();
+    let longest = 1, cur = 1;
+    for (let i = 1; i < dates.length; i++) {
+      if (dayDiff(dates[i], dates[i-1]) === 1) { cur++; longest = Math.max(longest, cur); } else cur = 1;
+    }
+    return longest;
+  }
+
+  async function fetchEntries() {
+    syncing = true; render();
+    try {
+      const res = await fetch(API_URL, { method: 'GET' });
+      const data = await res.json();
+      entries = (data.entries || []).sort((a,b) => b.date.localeCompare(a.date));
+      loadError = "";
+    } catch (e) {
+      loadError = "Couldn't reach the sheet. Check your internet connection or the API_URL setup.";
+    }
+    loaded = true; syncing = false;
+    const t = entries.find(e => e.date === todayStr() && e.person === currentPerson);
+    draft = t
+      ? { keyLearning: t.keyLearning, source: t.source, application: t.application, confidence: t.confidence, tags: [...t.tags] }
+      : { keyLearning: "", source: SOURCES[0], application: "", confidence: "", tags: [] };
+    render();
+  }
+
+  async function saveEntry() {
+    const date = todayStr();
+    const payload = { date, person: currentPerson, ...draft, tags: [...draft.tags] };
+    const idx = entries.findIndex(e => e.date === date && e.person === currentPerson);
+    if (idx >= 0) entries[idx] = payload; else entries.push(payload);
+    entries.sort((a,b) => b.date.localeCompare(a.date));
+    saveMsg = "Saving…"; render();
+    try {
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      saveMsg = "Filed — synced for " + currentPerson;
+    } catch (e) {
+      saveMsg = "Saved locally, but sync failed — check your connection.";
+    }
+    render();
+    setTimeout(() => { saveMsg = ""; const el = document.getElementById('lj-savemsg'); if (el) { el.textContent = ""; el.className = 'lj-save-msg'; } }, 3500);
+  }
+
+  function switchPerson(p) {
+    currentPerson = p;
+    localStorage.setItem('lj-current-person', p);
+    const t = entries.find(e => e.date === todayStr() && e.person === p);
+    draft = t
+      ? { keyLearning: t.keyLearning, source: t.source, application: t.application, confidence: t.confidence, tags: [...t.tags] }
+      : { keyLearning: "", source: SOURCES[0], application: "", confidence: "", tags: [] };
+    render();
+  }
+
+  function addTag() {
+    const t = tagInput.trim().replace(/,$/, '');
+    if (t && !draft.tags.includes(t)) draft.tags.push(t);
+    tagInput = ""; render();
+  }
+  function removeTag(t) { draft.tags = draft.tags.filter(x => x !== t); render(); }
+
+  function tagCounts(list) {
+    const counts = {};
+    list.forEach(e => e.tags.forEach(t => { counts[t] = (counts[t]||0) + 1; }));
+    return Object.entries(counts).sort((a,b) => b[1]-a[1]);
+  }
+
+  function renderSidebar() {
+    const tabs = [
+      { key: "entry", label: "Today's entry", num: "01" },
+      { key: "history", label: "Notebook", num: "02" },
+      { key: "insights", label: "Field notes", num: "03" }
+    ];
+    return `
+      <div class="lj-sidebar">
+        <div class="lj-brand">Learning Journal</div>
+        ${tabs.map(t => `<button class="lj-tab ${activeTab===t.key?'active':''}" data-tab="${t.key}"><span class="lj-tab-num">${t.num}</span>${t.label}</button>`).join('')}
+        <button class="lj-sync-btn" id="lj-sync">${syncing ? 'Syncing…' : '↻ Refresh'}</button>
+        <div class="lj-sidebar-foot">${entries.length} total entries<br/>shared between ${PEOPLE.join(' & ')}</div>
+      </div>
+    `;
+  }
+
+  function renderPersonSwitch() {
+    return `<div class="lj-person-switch">${PEOPLE.map(p => `<button class="lj-person-btn ${currentPerson===p?'selected':''}" data-person="${p}">${p}</button>`).join('')}</div>`;
+  }
+
+  function renderEntryTab() {
+    const streak = computeStreak(currentPerson);
+    const entryNum = myEntries().length + (myEntries().some(e=>e.date===todayStr())?0:1);
+    return `
+      ${renderPersonSwitch()}
+      <div class="lj-topline">
+        <div>
+          <div class="lj-heading">${fmtDate(todayStr())}</div>
+          <div class="lj-subheading">${currentPerson.toUpperCase()} · ENTRY NO. ${String(entryNum).padStart(3,'0')}</div>
+        </div>
+        <div class="lj-stamp"><div class="lj-stamp-num">${streak}</div><div class="lj-stamp-label">Day streak</div></div>
+      </div>
+      <div class="lj-field">
+        <label class="lj-label">What did you learn today?</label>
+        <textarea class="lj-input" id="f-keylearning" rows="3" placeholder="The one insight worth remembering — in your own words.">${draft.keyLearning}</textarea>
+      </div>
+      <div class="lj-row">
+        <div class="lj-field">
+          <label class="lj-label">Where did it come from?</label>
+          <select class="lj-input" id="f-source">${SOURCES.map(s => `<option value="${s}" ${draft.source===s?'selected':''}>${s}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="lj-field">
+        <label class="lj-label">How will you use it?</label>
+        <textarea class="lj-input" id="f-application" rows="2" placeholder="A specific moment, task, or decision where you'll apply this.">${draft.application}</textarea>
+      </div>
+      <div class="lj-field">
+        <label class="lj-label">How solid does it feel?</label>
+        <div class="lj-confidence">${CONFIDENCE.map(c => `<button class="lj-chip-btn ${draft.confidence===c.key?'selected':''}" data-conf="${c.key}">${c.label}</button>`).join('')}</div>
+      </div>
+      <div class="lj-field">
+        <label class="lj-label">Tags</label>
+        <input class="lj-input" id="f-tag" placeholder="Press Enter to add — e.g. negotiation, sql, leadership" value="${tagInput}"/>
+        <div class="lj-tagwrap">${draft.tags.map(t => `<span class="lj-tag">${t}<button data-removetag="${t}">×</button></span>`).join('')}</div>
+        <div class="lj-hint">Tags let you spot patterns later in Field Notes.</div>
+      </div>
+      <div class="lj-save-row">
+        <button class="lj-save-btn" id="f-save">File entry</button>
+        <span class="lj-save-msg ${saveMsg?'show':''}" id="lj-savemsg">${saveMsg}</span>
+      </div>
+    `;
+  }
+
+  function renderHistoryTab() {
+    const allTags = [...new Set(entries.flatMap(e => e.tags))];
+    let filtered = entries;
+    if (historyFilter.person) filtered = filtered.filter(e => e.person === historyFilter.person);
+    if (historyFilter.tag) filtered = filtered.filter(e => e.tags.includes(historyFilter.tag));
+    return `
+      <div class="lj-heading" style="margin-bottom:4px;">Notebook</div>
+      <div class="lj-subheading" style="margin-bottom:18px;">${entries.length} entries filed, most recent first</div>
+      <div class="lj-filterbar">
+        <button class="lj-filter-chip ${!historyFilter.person?'active':''}" data-personfilter="">Everyone</button>
+        ${PEOPLE.map(p => `<button class="lj-filter-chip ${historyFilter.person===p?'active':''}" data-personfilter="${p}">${p}</button>`).join('')}
+      </div>
+      ${allTags.length ? `<div class="lj-filterbar">
+        <button class="lj-filter-chip ${!historyFilter.tag?'active':''}" data-tagfilter="">All tags</button>
+        ${allTags.map(t => `<button class="lj-filter-chip ${historyFilter.tag===t?'active':''}" data-tagfilter="${t}">${t}</button>`).join('')}
+      </div>` : ''}
+      ${filtered.length === 0 ? `<div class="lj-empty">No entries yet.<br/>Head to <b>Today's entry</b> to file the first one.</div>` :
+        filtered.map(e => `
+          <div class="lj-card">
+            <div class="lj-card-top">
+              <span class="lj-card-date">${fmtDate(e.date)}</span>
+              <span class="lj-card-person">${e.person}</span>
+              <span class="lj-card-source">${e.source}</span>
+            </div>
+            <div class="lj-card-text">${e.keyLearning || '<i>(no learning noted)</i>'}</div>
+            ${e.application ? `<div class="lj-card-label">Application</div><div class="lj-card-text">${e.application}</div>` : ''}
+            <div class="lj-card-tags">
+              ${e.confidence ? `<span class="lj-card-conf">${(CONFIDENCE.find(c=>c.key===e.confidence)||{}).label || ''}</span>` : ''}
+              ${e.tags.map(t => `<span class="lj-tag">${t}</span>`).join('')}
+            </div>
+          </div>
+        `).join('')}
+    `;
+  }
+
+  function renderInsightsTab() {
+    const tc = tagCounts(entries);
+    const maxCount = tc.length ? tc[0][1] : 1;
+    return `
+      <div class="lj-heading" style="margin-bottom:4px;">Field notes</div>
+      <div class="lj-subheading" style="margin-bottom:22px;">Patterns across both of you</div>
+      <div class="lj-stats-grid">
+        <div class="lj-stat"><div class="lj-stat-num">${entries.length}</div><div class="lj-stat-label">Total entries</div></div>
+        ${PEOPLE.map(p => `<div class="lj-stat"><div class="lj-stat-num">${computeStreak(p)}</div><div class="lj-stat-label">${p} streak</div></div>`).join('')}
+        ${PEOPLE.map(p => `<div class="lj-stat"><div class="lj-stat-num">${longestStreak(p)}</div><div class="lj-stat-label">${p} best streak</div></div>`).join('')}
+      </div>
+      <div class="lj-label" style="margin-bottom:12px;">Most frequent topics (combined)</div>
+      ${tc.length === 0 ? `<div class="lj-empty">Tag a few entries to see topics take shape here.</div>` :
+        tc.slice(0,8).map(([tag,count]) => `
+          <div class="lj-bar-row">
+            <div class="lj-bar-label">${tag}</div>
+            <div class="lj-bar-track"><div class="lj-bar-fill" style="width:${(count/maxCount)*100}%"></div></div>
+            <div class="lj-bar-count">${count}</div>
+          </div>`).join('')}
+    `;
+  }
+
+  function renderSetupNeeded() {
+    return `<div class="lj-main"><div class="lj-setup-box">
+      <b>One more step before this works.</b><br/><br/>
+      This page needs to know where your shared spreadsheet lives. Open <code>index.html</code>
+      in a text editor, find the <code>API_URL</code> line near the top of the script, and paste in
+      your Google Apps Script Web app URL. Full steps are in <code>SETUP.md</code>.
+    </div></div>`;
+  }
+
+  function render() {
+    if (!configured) { root.innerHTML = renderSidebar() + renderSetupNeeded(); attachHandlers(); return; }
+    if (!loaded) { root.innerHTML = renderSidebar() + `<div class="lj-main"><div class="lj-empty">Loading the shared notebook…</div></div>`; attachHandlers(); return; }
+    if (loadError) { root.innerHTML = renderSidebar() + `<div class="lj-main"><div class="lj-empty">${loadError}</div></div>`; attachHandlers(); return; }
+    const mainContent = activeTab === 'entry' ? renderEntryTab() : activeTab === 'history' ? renderHistoryTab() : renderInsightsTab();
+    root.innerHTML = renderSidebar() + `<div class="lj-main">${mainContent}</div>`;
+    attachHandlers();
+  }
+
+  function attachHandlers() {
+    root.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => { activeTab = btn.dataset.tab; render(); }));
+    root.querySelectorAll('[data-person]').forEach(btn => btn.addEventListener('click', () => switchPerson(btn.dataset.person)));
+    root.querySelectorAll('[data-personfilter]').forEach(btn => btn.addEventListener('click', () => { historyFilter.person = btn.dataset.personfilter || null; render(); }));
+    root.querySelectorAll('[data-tagfilter]').forEach(btn => btn.addEventListener('click', () => { historyFilter.tag = btn.dataset.tagfilter || null; render(); }));
+    const sync = document.getElementById('lj-sync'); if (sync) sync.addEventListener('click', fetchEntries);
+
+    const kl = document.getElementById('f-keylearning'); if (kl) kl.addEventListener('input', e => draft.keyLearning = e.target.value);
+    const src = document.getElementById('f-source'); if (src) src.addEventListener('change', e => draft.source = e.target.value);
+    const app = document.getElementById('f-application'); if (app) app.addEventListener('input', e => draft.application = e.target.value);
+    root.querySelectorAll('[data-conf]').forEach(btn => btn.addEventListener('click', () => { draft.confidence = btn.dataset.conf; render(); }));
+
+    const tagField = document.getElementById('f-tag');
+    if (tagField) {
+      tagField.addEventListener('input', e => tagInput = e.target.value);
+      tagField.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(); } });
+      tagField.focus(); tagField.setSelectionRange(tagField.value.length, tagField.value.length);
+    }
+    root.querySelectorAll('[data-removetag]').forEach(btn => btn.addEventListener('click', () => removeTag(btn.dataset.removetag)));
+    const saveBtn = document.getElementById('f-save'); if (saveBtn) saveBtn.addEventListener('click', saveEntry);
+  }
+
+  if (configured) fetchEntries(); else render();
+})();
+</script>
+</body>
+</html>
